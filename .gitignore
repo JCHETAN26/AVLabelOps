@@ -1,0 +1,15 @@
+# Large local datasets — never commit (nuScenes-mini ~5GB; KITTI tracking labels+oxts ~27MB)
+Dataset_AVLabel/
+Dataset_KITTI/
+*.zip
+
+# precompute output, model weights, venv
+out/
+*.pt
+__pycache__/
+*.pyc
+spike/.venv/
+.gstack/
+
+# macOS
+.DS_Store

@@ -1,0 +1,208 @@
+End product: an AV data-labeling command center
+
+Think of it as a playground + workbench, not a dashboard.
+
+A dashboard shows numbers.
+LabelOps creates an action queue.
+
+The product should answer:
+
+“Out of thousands of driving scenes, which clips should an AV company spend labeling money on, which labels are probably wrong, and which rare safety scenarios are missing from the dataset?”
+
+That is business value because labeling AV data is expensive, and model quality depends heavily on dataset quality.
+
+You can build it using public AV-style datasets. Waymo Open Dataset includes perception, motion, and end-to-end driving data, while nuScenes is a public multimodal autonomous-driving dataset with camera, lidar, radar, GPS, IMU, and 3D object annotations.
+
+What the product looks like
+1. Landing page
+
+The first line should be bold:
+
+LabelOps Swarm: Active learning + label QA for autonomous vehicle datasets.
+
+Then immediately show the value:
+
+“Reduce annotation waste by surfacing rare, risky, mislabeled, and high-disagreement driving scenes before sending them to labelers.”
+
+Main CTA:
+
+Run Demo on 500 AV Scenes
+
+That makes it a playground.
+
+2. Scenario Queue
+
+This is the main product screen.
+
+Not a generic chart. A queue.
+
+Each row is a driving scene:
+
+Priority	Scene	Reason	Agent Finding	Action
+Critical	Cyclist occlusion	Rare VRU + low visibility	Label missing on frame 42	Send to QA
+High	Night pedestrian	Model disagreement	Human label says pedestrian, model says unknown	Relabel
+High	Cut-in vehicle	Prediction risk	Trajectory mismatch	Add to training set
+Medium	Rainy intersection	Coverage gap	Underrepresented weather	Label next
+
+The recruiter should instantly understand:
+
+“This tool decides what data is worth labeling.”
+
+3. Clip Inspector
+
+When you click a scene, show a real AV-style viewer.
+
+It should include:
+
+camera frame
+lidar / bird’s-eye-view panel if possible
+bounding boxes
+model prediction overlay
+human label overlay
+disagreement markers
+object trajectory
+scene metadata
+agent explanation
+
+Example:
+
+Scene: nusc_scene_0412
+Finding: likely missing cyclist label
+Evidence:
+
+cyclist visible in camera frame
+lidar cluster appears near crosswalk
+model predicted cyclist with 0.82 confidence
+ground-truth label missing for 6 frames
+scene includes occlusion + vulnerable road user
+
+Action buttons:
+
+Send to relabel
+Accept model suggestion
+Mark as false alarm
+Add to rare-scenario set
+Export to Label Studio
+
+Label Studio export support is a nice practical touch because it makes your output usable by annotation workflows; Label Studio supports several export formats including COCO, CSV, JSON, and Pascal VOC XML.
+
+4. Agent Debate Panel
+
+This is where the “multi-agent” part becomes visible and catchy.
+
+For each scene, show what each agent found:
+
+Rare Scenario Agent
+
+“This is a rare VRU occlusion case. Similar scenes represent only 2.1% of the current dataset.”
+
+Model Disagreement Agent
+
+“Detector confidence for cyclist is 0.82, but the human label is missing.”
+
+Label Consistency Agent
+
+“Adjacent frames contain the object, but this frame does not. Possible dropped annotation.”
+
+Cost Optimizer Agent
+
+“Recommended action: QA review, not full relabel. Estimated cost lower than full annotation.”
+
+Dataset Coverage Agent
+
+“Night + cyclist + intersection is underrepresented in the current training set.”
+
+This makes the product feel alive and non-generic.
+
+The killer workflow
+
+The demo should be:
+
+User imports 500 driving scenes.
+User uploads model predictions.
+LabelOps compares labels, predictions, metadata, and rarity.
+It generates three queues:
+Queue 1: Relabel These
+
+Scenes with likely bad labels.
+
+Queue 2: Label These Next
+
+High-value unlabeled or weakly labeled scenes.
+
+Queue 3: Add to Regression Set
+
+Rare safety-critical edge cases.
+
+Then it exports:
+
+annotation manifest
+Label Studio task file
+training subset
+QA report
+benchmark metrics
+
+That is not a dashboard. That is an AV data operations tool.
+
+The “wow” demo for recruiters
+
+Use this exact story:
+
+“I built a multi-agent AV dataset triage system. Given driving scenes, human labels, and model predictions, it finds mislabeled objects, rare safety scenarios, and high-value clips for annotation. Then it exports a prioritized labeling manifest and measures whether the selected data improves rare-class model performance.”
+
+That sounds much more relevant to Tesla, Nuro, Waymo, or any AV/data platform team than:
+
+“I built an object detector.”
+
+Because you are showing you understand the real AV loop:
+
+data quality → active learning → labeling budget → model improvement → safety-critical long-tail coverage.
+
+What makes it catchy
+
+The product should have a sharp tagline:
+
+Stop labeling random miles. Label the miles that move the model.
+
+Or:
+
+Find the edge cases your AV model is failing before they reach the road.
+
+Or:
+
+Turn raw driving logs into a prioritized annotation queue.
+
+My favorite name/tagline combo:
+
+LabelOps Swarm
+
+The active-learning command center for autonomous-driving datasets.
+
+What the final project should ship
+
+Your GitHub repo should include:
+
+A polished web app
+scenario queue
+clip inspector
+label/prediction overlays
+agent findings
+export workflow
+A benchmark
+injected label errors
+rare-scenario mining
+active-learning comparison against random sampling
+A public demo mode
+“Run on sample scenes”
+no setup needed for recruiters
+A technical report
+architecture
+agents
+evaluation results
+limitations
+One short video
+90 seconds max
+show before/after labeling queue
+show mislabeled cyclist case
+show export manifest
+show metrics

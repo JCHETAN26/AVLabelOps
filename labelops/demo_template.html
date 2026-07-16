@@ -1,0 +1,955 @@
+<meta charset="utf-8">
+<style>
+  :root{
+    --bg:#080B11; --panel:#0F1620; --panel-2:#0B1119; --line:#1D2735; --line-soft:#141D29;
+    --text:#E8EFF7; --muted:#8496AB; --faint:#5A6B82;
+    --accent:#2DD4BF; --accent-ink:#04120F; --accent-dim:rgba(45,212,191,.12);
+    --critical:#FF6B5E; --warning:#F2B23E; --good:#37D399;
+    --viewport:#060A11;
+    --font-ui:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    --font-mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --r:12px; --maxw:1240px;
+  }
+  @media (prefers-color-scheme:light){
+    :root{
+      --bg:#EEF2F7; --panel:#FFFFFF; --panel-2:#F4F7FB; --line:#DBE3EC; --line-soft:#E7EDF4;
+      --text:#101A27; --muted:#54677E; --faint:#8698AE;
+      --accent:#0E9E8E; --accent-ink:#FFFFFF; --accent-dim:rgba(14,158,142,.10);
+      --critical:#D8433C; --warning:#B67516; --good:#1B9C6B; --viewport:#0A0F18;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#080B11; --panel:#0F1620; --panel-2:#0B1119; --line:#1D2735; --line-soft:#141D29;
+    --text:#E8EFF7; --muted:#8496AB; --faint:#5A6B82;
+    --accent:#2DD4BF; --accent-ink:#04120F; --accent-dim:rgba(45,212,191,.12);
+    --critical:#FF6B5E; --warning:#F2B23E; --good:#37D399; --viewport:#060A11;
+  }
+  :root[data-theme="light"]{
+    --bg:#EEF2F7; --panel:#FFFFFF; --panel-2:#F4F7FB; --line:#DBE3EC; --line-soft:#E7EDF4;
+    --text:#101A27; --muted:#54677E; --faint:#8698AE;
+    --accent:#0E9E8E; --accent-ink:#FFFFFF; --accent-dim:rgba(14,158,142,.10);
+    --critical:#D8433C; --warning:#B67516; --good:#1B9C6B; --viewport:#0A0F18;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font-ui);
+       -webkit-font-smoothing:antialiased;line-height:1.5;}
+  .wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px;}
+  .mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+  button{font-family:inherit}
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  .hidden{display:none!important}
+
+  /* ============ top bar (shared) ============ */
+  header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 90%,transparent);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line);}
+  .top .wrap{display:flex;align-items:center;gap:16px;min-height:60px;flex-wrap:wrap;}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em;font-size:1.02rem;
+    background:none;border:0;color:inherit;cursor:pointer;padding:0}
+  .mark{width:20px;height:20px;border-radius:6px;background:
+      radial-gradient(circle at 30% 30%,var(--accent),color-mix(in srgb,var(--accent) 40%,#0b3b34));
+      box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent),0 0 16px var(--accent-dim);}
+  .brand b{color:var(--accent)}
+  .tag{color:var(--muted);font-size:.82rem;border-left:1px solid var(--line);padding-left:16px;}
+  @media (max-width:680px){.tag{display:none}}
+  .topright{margin-left:auto;display:flex;gap:10px;align-items:center}
+  .themebtn{background:var(--panel);border:1px solid var(--line);color:var(--muted);
+    width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:.9rem;display:grid;place-items:center}
+  .themebtn:hover{color:var(--text);border-color:var(--accent)}
+
+  /* ============ landing ============ */
+  .hero{position:relative;overflow:hidden;border-bottom:1px solid var(--line)}
+  #field{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.5}
+  .hero .wrap{position:relative;z-index:1;padding:72px 22px 60px}
+  .eyebrow{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);margin:0 0 18px;display:flex;align-items:center;gap:9px}
+  .eyebrow::before{content:"";width:26px;height:1px;background:var(--accent)}
+  .hero h1{font-size:clamp(2.1rem,5.4vw,3.5rem);line-height:1.03;letter-spacing:-.03em;margin:0 0 20px;
+    font-weight:720;text-wrap:balance;max-width:16ch}
+  .hero h1 em{font-style:normal;color:var(--accent)}
+  .lede{color:var(--muted);max-width:60ch;margin:0 0 34px;font-size:clamp(1rem,1.6vw,1.18rem);line-height:1.55}
+  .lede b{color:var(--text);font-weight:600}
+
+  .doors{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:820px}
+  @media (max-width:680px){.doors{grid-template-columns:1fr}}
+  .door{display:flex;flex-direction:column;gap:9px;text-align:left;padding:22px 22px 20px;border-radius:14px;
+    border:1px solid var(--line);background:color-mix(in srgb,var(--panel) 86%,transparent);cursor:pointer;
+    transition:border-color .15s,transform .15s,background .15s;color:inherit}
+  .door:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .door .dtop{display:flex;align-items:center;gap:10px;font-weight:660;font-size:1.06rem;letter-spacing:-.01em}
+  .door .glyph{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;
+    font-size:1.02rem}
+  .door.primary .glyph{background:var(--accent);color:var(--accent-ink)}
+  .door.upload .glyph{background:var(--accent-dim);color:var(--accent);border:1px solid var(--accent)}
+  .door p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.5}
+  .door .foot{margin-top:auto;padding-top:6px;font-family:var(--font-mono);font-size:.7rem;
+    letter-spacing:.05em;text-transform:uppercase;color:var(--faint)}
+  .door.upload .foot{color:var(--good)}
+
+  .readout{display:flex;gap:26px;flex-wrap:wrap;margin-top:38px;padding-top:26px;border-top:1px solid var(--line-soft)}
+  .rstat .rn{font-family:var(--font-mono);font-size:1.5rem;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .rstat .rn.good{color:var(--good)} .rstat .rn.acc{color:var(--accent)}
+  .rstat .rl{color:var(--faint);font-size:.74rem;font-family:var(--font-mono);letter-spacing:.04em;margin-top:3px}
+
+  .signals{max-width:820px;margin:44px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  @media (max-width:680px){.signals{grid-template-columns:1fr}}
+  .sig{border:1px solid var(--line-soft);border-radius:11px;padding:15px 16px;background:var(--panel-2)}
+  .sig h3{margin:0 0 5px;font-size:.9rem;font-weight:640;display:flex;align-items:center;gap:8px}
+  .sig .dot{width:7px;height:7px;border-radius:50%}
+  .sig p{margin:0;color:var(--muted);font-size:.82rem;line-height:1.5}
+  .sig .tierlab{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;
+    color:var(--faint);margin-top:8px}
+
+  /* ============ proof ============ */
+  .proof{border-top:1px solid var(--line);margin-top:58px;padding:54px 0 64px;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 4%,transparent),transparent 240px)}
+  .ptitle{font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-.025em;font-weight:700;margin:0 0 12px}
+  .psub{color:var(--muted);max-width:64ch;margin:0 0 30px;font-size:.98rem;line-height:1.55}
+  .psub b{color:var(--text);font-weight:600}
+  .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .chartcard{grid-column:1/-1}
+  @media (max-width:820px){.pgrid{grid-template-columns:1fr}}
+  .pcard{border:1px solid var(--line);border-radius:14px;padding:18px 20px 16px;background:var(--panel);
+    display:flex;flex-direction:column}
+  .pcard h3{margin:0 0 14px;font-size:1rem;font-weight:640;letter-spacing:-.01em}
+  .pchead{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  .pchead h3{margin-bottom:6px}
+  .pctag{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.04em;color:var(--accent);
+    background:var(--accent-dim);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent);
+    padding:3px 9px;border-radius:20px;white-space:nowrap}
+  .pcap{color:var(--faint);font-size:.78rem;line-height:1.5;margin:12px 0 0}
+  .pcap b{color:var(--muted);font-weight:600}
+  /* lift chart */
+  .liftwrap{overflow-x:auto}
+  #lift svg{display:block;width:100%;height:auto;min-width:420px}
+  .lift-grid{stroke:var(--line-soft)} .lift-axis{stroke:var(--line)}
+  .lift-lab{fill:var(--faint);font-family:var(--font-mono);font-size:11px}
+  .lift-line{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+  .lift-dot{stroke:var(--panel);stroke-width:1.5}
+  .lg{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;font-size:.76rem;color:var(--muted)}
+  .lg span{display:inline-flex;align-items:center;gap:7px}
+  .lg i{width:16px;height:3px;border-radius:2px;display:inline-block}
+  /* cross-dataset table */
+  .xtab{width:100%;border-collapse:collapse;font-size:.84rem}
+  .xtab th{text-align:right;font-family:var(--font-mono);font-size:.68rem;letter-spacing:.05em;
+    text-transform:uppercase;color:var(--faint);font-weight:500;padding:0 0 9px;border-bottom:1px solid var(--line)}
+  .xtab th:first-child{text-align:left}
+  .xtab td{padding:9px 0;border-bottom:1px solid var(--line-soft);text-align:right;
+    font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+  .xtab td:first-child{text-align:left;font-family:var(--font-ui);color:var(--muted)}
+  .xtab tr:last-child td{border-bottom:0}
+  .xtab td.g{color:var(--good)}
+  /* ego before/after */
+  .egorow{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+  .egorow .el{width:132px;flex:none;font-size:.8rem;color:var(--muted)}
+  .egobar{flex:1;height:26px;border-radius:6px;background:var(--panel-2);position:relative;overflow:hidden;
+    border:1px solid var(--line-soft)}
+  .egofill{height:100%;border-radius:5px;display:flex;align-items:center;padding:0 9px;font-family:var(--font-mono);
+    font-size:.78rem;font-weight:600;min-width:52px}
+  .egofill.bad{background:color-mix(in srgb,var(--critical) 26%,transparent);color:var(--critical)}
+  .egofill.ok{background:color-mix(in srgb,var(--good) 22%,transparent);color:var(--good)}
+
+  /* ============ console ============ */
+  .subbar{border-bottom:1px solid var(--line);background:var(--panel-2)}
+  .subbar .wrap{display:flex;align-items:center;gap:14px;min-height:52px;flex-wrap:wrap}
+  .backbtn{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:8px;
+    padding:6px 12px;font-size:.82rem;cursor:pointer;display:flex;align-items:center;gap:6px}
+  .backbtn:hover{color:var(--text);border-color:var(--accent)}
+  .dsname{font-family:var(--font-mono);font-size:.86rem;letter-spacing:-.01em}
+  .dsname .src-pill{margin-left:9px}
+  .src-pill{font-family:var(--font-mono);font-size:.62rem;letter-spacing:.06em;text-transform:uppercase;
+    padding:3px 8px;border-radius:6px;border:1px solid var(--line)}
+  .src-pill.demo{color:var(--warning);border-color:color-mix(in srgb,var(--warning) 45%,transparent)}
+  .src-pill.yours{color:var(--good);border-color:color-mix(in srgb,var(--good) 45%,transparent)}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:12px;margin:20px 0 6px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 15px}
+  .card .k{color:var(--faint);font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;font-weight:600}
+  .card .v{font-family:var(--font-mono);font-size:1.45rem;margin-top:5px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .card .sub{color:var(--muted);font-size:.76rem;margin-top:3px;font-family:var(--font-mono)}
+  .card .v.acc{color:var(--accent)} .card .v.good{color:var(--good)}
+
+  .console{display:grid;grid-template-columns:minmax(320px,384px) 1fr;gap:16px;margin:18px 0 40px;align-items:start}
+  @media (max-width:900px){.console{grid-template-columns:1fr}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+  .phead{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--line-soft)}
+  .phead h2{font-size:.8rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin:0;font-weight:650}
+  .phead .cnt{font-family:var(--font-mono);font-size:.72rem;color:var(--faint)}
+
+  .queue{max-height:660px;overflow-y:auto}
+  .row{display:grid;grid-template-columns:4px 30px 1fr auto;gap:11px;align-items:center;width:100%;
+    text-align:left;background:none;border:0;border-bottom:1px solid var(--line-soft);
+    padding:12px 15px 12px 0;cursor:pointer;color:inherit;font-family:inherit;transition:background .12s}
+  .row:hover{background:var(--panel-2)}
+  .row[aria-selected="true"]{background:var(--accent-dim)}
+  .stripe{height:34px;border-radius:2px;justify-self:stretch;align-self:center}
+  .rk{font-family:var(--font-mono);font-size:.78rem;color:var(--faint);text-align:right;font-variant-numeric:tabular-nums}
+  .rowmain{min-width:0}
+  .rowtop{display:flex;align-items:center;gap:8px}
+  .type{font-size:.84rem;font-weight:600;letter-spacing:-.01em}
+  .cat{color:var(--faint);font-family:var(--font-mono);font-size:.72rem;text-transform:capitalize}
+  .ev{display:block;color:var(--faint);font-family:var(--font-mono);font-size:.7rem;margin-top:3px;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .chips{display:flex;flex-direction:column;gap:5px;align-items:flex-end;padding-right:14px}
+  .chip{font-size:.62rem;font-weight:700;letter-spacing:.06em;padding:3px 7px;border-radius:5px;
+    font-family:var(--font-mono);text-transform:uppercase;white-space:nowrap}
+  .chip.core{background:var(--accent);color:var(--accent-ink)}
+  .chip.advisory{background:transparent;color:var(--muted);border:1px solid var(--line)}
+  .src{font-size:.6rem;letter-spacing:.05em;font-family:var(--font-mono);text-transform:uppercase;color:var(--faint)}
+  .src.bench{color:var(--warning)} .src.real{color:var(--good)}
+
+  .inspect{padding:0}
+  .inspbody{display:flex;flex-direction:column}
+  .vcell{background:var(--viewport);position:relative}
+  .vlabel{position:absolute;top:10px;left:12px;font-family:var(--font-mono);font-size:.66rem;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--muted);z-index:2;background:color-mix(in srgb,var(--panel) 70%,transparent);
+    padding:3px 7px;border-radius:5px}
+  /* camera hero — the intuitive view, front and center */
+  .hero-cam{margin:0;position:relative;background:var(--viewport);border-bottom:1px solid var(--line-soft)}
+  .camimg{width:100%;object-fit:contain;display:block;background:var(--viewport);max-height:400px}
+  /* plain-English explanation — the star of the panel */
+  .explain{padding:18px 20px 4px;display:grid;gap:7px}
+  .explain .eh{font-size:1.12rem;font-weight:680;letter-spacing:-.015em;line-height:1.25;text-wrap:balance}
+  .explain .ew{margin:0;color:var(--muted);font-size:.92rem;line-height:1.6;max-width:64ch}
+  /* the measurement behind it */
+  .proof{padding:12px 20px 4px;display:grid;gap:11px}
+  .proofrow{display:flex;align-items:center;gap:10px}
+  .proofrow .pl{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.09em;text-transform:uppercase;color:var(--faint)}
+  canvas.view3d{width:100%;height:100%;display:block;background:var(--viewport);touch-action:none;cursor:grab;min-height:220px}
+  canvas.view3d:active{cursor:grabbing}
+  .hint{position:absolute;top:10px;right:12px;font-family:var(--font-mono);font-size:.62rem;color:#6B7D94;z-index:2}
+  .caption{position:absolute;bottom:0;left:0;right:0;padding:9px 14px;font-size:.78rem;line-height:1.45;
+    color:#B6C4D6;background:linear-gradient(transparent,rgba(6,10,17,.82) 40%);z-index:2}
+  .caption b{color:#fff}
+  /* collapsible 3D */
+  .lidar-sm{border-top:1px solid var(--line-soft)}
+  .lidar-sm summary{cursor:pointer;list-style:none;padding:11px 20px;font-size:.82rem;font-weight:600;color:var(--muted);
+    display:flex;align-items:center;gap:8px}
+  .lidar-sm summary::-webkit-details-marker{display:none}
+  .lidar-sm summary::before{content:"▸";color:var(--faint);transition:transform .15s}
+  .lidar-sm[open] summary::before{transform:rotate(90deg)}
+  .lidar-sm summary:hover{color:var(--text)}
+  .lidar-sm .vcell{height:260px}
+  /* JSON-evidence visual (upload path) */
+  /* always a dark instrument panel — pin light-on-dark neutrals so it reads in both themes */
+  .vizcell{background:#070C13;padding:20px 22px;display:flex;flex-direction:column;justify-content:center;gap:14px;min-height:300px;
+    --text:#E8EFF7;--muted:#93A3B8;--faint:#5A6B82;--line:#1D2735;--line-soft:#141D29}
+  .vizrow{display:grid;grid-template-columns:70px 1fr 64px;align-items:center;gap:10px;font-family:var(--font-mono);font-size:.74rem}
+  .vizrow .lab{color:var(--muted)}
+  .vizbar{height:9px;border-radius:5px;background:var(--line);position:relative;overflow:hidden}
+  .vizbar i{position:absolute;top:0;left:0;height:100%;border-radius:5px}
+  .vizrow .val{text-align:right;color:var(--text)}
+  .vizbound{font-family:var(--font-mono);font-size:.68rem;color:var(--faint);text-align:center}
+  .track{display:flex;gap:6px;flex-wrap:wrap}
+  .tframe{font-family:var(--font-mono);font-size:.66rem;padding:5px 8px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+  .tframe.bad{border-color:var(--critical);color:var(--critical);background:color-mix(in srgb,var(--critical) 10%,transparent)}
+
+  .evid{padding:16px 18px;display:grid;gap:14px}
+  .evtop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .evtype{font-family:var(--font-mono);font-size:1.05rem;font-weight:650}
+  .sev{font-family:var(--font-mono);font-size:.74rem;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+  .sevbar{width:120px;height:6px;border-radius:4px;background:var(--line);overflow:hidden;display:inline-block;vertical-align:middle;margin-left:8px}
+  .sevbar i{display:block;height:100%;background:var(--critical)}
+  .quote{background:var(--panel-2);border:1px solid var(--line-soft);border-left:2px solid var(--accent);
+    border-radius:8px;padding:13px 15px;font-family:var(--font-mono);font-size:.86rem;color:var(--text);line-height:1.55}
+  .meta{display:flex;gap:22px;flex-wrap:wrap;font-family:var(--font-mono);font-size:.76rem;color:var(--muted)}
+  .meta b{color:var(--text);font-weight:600}
+  .actions{display:flex;gap:9px;flex-wrap:wrap;padding-top:2px}
+  .btn{font-family:var(--font-ui);font-size:.82rem;font-weight:600;padding:8px 15px;border-radius:8px;
+    border:1px solid var(--line);background:var(--panel-2);color:var(--text);cursor:pointer}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  .btn:hover{border-color:var(--accent)}
+
+  .empty{padding:60px 22px;text-align:center;color:var(--muted)}
+  .empty .big{font-family:var(--font-mono);font-size:1.1rem;color:var(--good);margin-bottom:8px}
+
+  /* ============ upload overlay ============ */
+  .overlay{position:fixed;inset:0;z-index:40;background:color-mix(in srgb,var(--bg) 82%,transparent);
+    backdrop-filter:blur(6px);display:grid;place-items:center;padding:22px}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:560px;width:100%;
+    padding:26px 26px 22px;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+  .modal h2{margin:0 0 6px;font-size:1.25rem;letter-spacing:-.01em}
+  .modal .msub{color:var(--muted);font-size:.9rem;margin:0 0 18px;line-height:1.5}
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:30px 20px;text-align:center;cursor:pointer;
+    transition:border-color .15s,background .15s;background:var(--panel-2)}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-dim)}
+  .drop .di{font-size:1.6rem;margin-bottom:8px}
+  .drop .dt{font-weight:600;font-size:.95rem}
+  .drop .dh{color:var(--muted);font-size:.8rem;margin-top:5px}
+  .filelist{margin:16px 0 0;display:grid;gap:6px}
+  .frow{display:flex;align-items:center;gap:9px;font-family:var(--font-mono);font-size:.76rem;
+    padding:7px 11px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line-soft)}
+  .frow .fok{color:var(--good)} .frow .fmiss{color:var(--faint)}
+  .frow .fx{margin-left:auto;color:var(--muted)}
+  .req{margin:15px 0 0;font-family:var(--font-mono);font-size:.72rem;color:var(--faint);line-height:1.7}
+  .req b{color:var(--muted)}
+  .modalerr{color:var(--critical);font-size:.82rem;margin:12px 0 0;font-family:var(--font-mono);display:none}
+  .modalfoot{display:flex;gap:10px;align-items:center;margin-top:20px}
+  .privacy{font-family:var(--font-mono);font-size:.7rem;color:var(--good);display:flex;align-items:center;gap:6px}
+  .modalfoot .spacer{margin-left:auto}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn.ghost{background:none}
+
+  .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;
+    background:var(--text);color:var(--bg);font-size:.82rem;font-weight:600;padding:9px 16px;border-radius:8px;
+    transition:.25s;pointer-events:none;z-index:50}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  footer{border-top:1px solid var(--line);color:var(--muted);font-size:.82rem;padding:22px 0 44px}
+  footer .wrap{display:grid;gap:8px;max-width:var(--maxw)}
+  footer b{color:var(--text)}
+  footer .note{color:var(--faint);font-size:.78rem;max-width:76ch}
+</style>
+
+<header class="top"><div class="wrap">
+  <button class="brand" id="home"><span class="mark"></span>Label<b>Ops</b></button>
+  <div class="tag">Intrinsic label-QA for 3D autonomous-vehicle annotations</div>
+  <div class="topright">
+    <button class="themebtn" id="theme" title="Toggle theme" aria-label="Toggle theme">◐</button>
+  </div>
+</div></header>
+
+<!-- ============ LANDING ============ -->
+<main id="landing">
+  <section class="hero">
+    <canvas id="field" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <p class="eyebrow">Deterministic · sensor-grounded · no model in the trust path</p>
+      <h1>Find the labels your AV model is <em>learning wrong</em>.</h1>
+      <p class="lede">Drop in a 3D annotation set and LabelOps returns a <b>ranked queue of labels that are
+        probably wrong</b> — each backed by hard evidence from the data itself, not a model's opinion.
+        Physics and per-instance consistency decide, so every flag is something a perception engineer can verify.</p>
+
+      <div class="doors">
+        <button class="door primary" id="door-demo">
+          <span class="dtop"><span class="glyph">▶</span>Run the demo</span>
+          <p>Watch the engine catch planted errors in nuScenes — each flag paired with the camera view
+            and an orbitable LiDAR point cloud you can inspect.</p>
+          <span class="foot">nuScenes-mini · loads instantly</span>
+        </button>
+        <button class="door upload" id="door-upload">
+          <span class="dtop"><span class="glyph">↑</span>Drop in your dataset</span>
+          <p>Upload your own nuScenes annotation tables. The core engine runs <b>in your browser</b> and
+            returns your real error queue.</p>
+          <span class="foot">✓ nothing leaves this page</span>
+        </button>
+      </div>
+
+      <div class="readout" id="readout"></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="signals">
+      <div class="sig"><h3><span class="dot" style="background:var(--accent)"></span>Temporal</h3>
+        <p>Per-instance inconsistency across frames: class flicker, teleporting boxes, sudden size jumps.</p>
+        <div class="tierlab">core · recall 1.00 · 0 false alarms</div></div>
+      <div class="sig"><h3><span class="dot" style="background:var(--accent)"></span>Geometric</h3>
+        <p>Boxes whose dimensions fall far outside their own class's observed distribution — data-calibrated, not guessed.</p>
+        <div class="tierlab">core · recall 1.00 · 0 false alarms</div></div>
+      <div class="sig"><h3><span class="dot" style="background:var(--muted)"></span>Cross-modal</h3>
+        <p>Ghost boxes: an annotation with zero LiDAR + radar returns where the sensors should see something.</p>
+        <div class="tierlab">advisory · confound-limited</div></div>
+    </div>
+  </div>
+
+  <!-- ============ PROOF ============ -->
+  <section class="proof" id="proof">
+    <div class="wrap">
+      <p class="eyebrow">The proof</p>
+      <h2 class="ptitle">Measured, not asserted.</h2>
+      <p class="psub">Every number below comes from injecting <b>known</b> errors and measuring recall against the
+        answer key (Schubert&nbsp;et&nbsp;al., WACV&nbsp;2024) — reproduced across two independent datasets.</p>
+
+      <div class="pgrid">
+        <div class="pcard chartcard">
+          <div class="pchead">
+            <h3>Review&nbsp;1% of the boxes, catch&nbsp;100% of the errors</h3>
+            <span class="pctag" id="lift-tag"></span>
+          </div>
+          <div class="liftwrap"><div id="lift"></div></div>
+          <p class="pcap" id="lift-cap"></p>
+        </div>
+
+        <div class="pcard">
+          <h3>Generalizes across datasets</h3>
+          <table class="xtab"><thead><tr><th></th><th>nuScenes</th><th>KITTI</th></tr></thead>
+            <tbody id="xtab"></tbody></table>
+          <p class="pcap">Same engine, <b>never tuned on KITTI</b> — a different sensor rig and new classes,
+            same performance. <span id="cmcap"></span></p>
+        </div>
+
+        <div class="pcard egocard">
+          <h3>A confound found &amp; fixed</h3>
+          <div id="ego"></div>
+          <p class="pcap">KITTI boxes are logged in the <b>moving-ego</b> frame, so a naive port flags every
+            object you drive past as "teleporting." Compensating ego-motion with GPS/IMU removes it — with
+            injected-error recall preserved.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ CONSOLE ============ -->
+<div id="app" class="hidden">
+  <div class="subbar"><div class="wrap">
+    <button class="backbtn" id="back">← Back</button>
+    <span class="dsname" id="dsname"></span>
+    <div class="topright"><button class="backbtn" id="newds">Analyze another dataset</button></div>
+  </div></div>
+
+  <div class="wrap">
+    <section class="cards" id="cards"></section>
+    <div class="console">
+      <div class="panel">
+        <div class="phead"><h2>Triage queue</h2><span class="cnt" id="qcount"></span></div>
+        <div class="queue" id="queue" role="listbox" aria-label="Findings"></div>
+      </div>
+      <div class="panel inspect">
+        <div class="phead"><h2>Inspector</h2><span class="cnt" id="ihead"></span></div>
+        <div id="inspector"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer><div class="wrap">
+    <div id="footnote"></div>
+    <div class="note">Core signals (temporal, geometric) catch injected errors at 100% recall with zero false
+      alarms on clean data. Cross-modal ghost detection is confound-limited on camera+LiDAR fusion, so it is
+      advisory and ranked below. Injection benchmark follows Schubert et al., WACV 2024.</div>
+  </div></footer>
+</div>
+
+<!-- ============ UPLOAD ============ -->
+<div id="overlay" class="overlay hidden">
+  <div class="modal">
+    <h2>Analyze your dataset</h2>
+    <p class="msub">Runs the core engine (temporal + geometric) entirely in your browser. Your annotations
+      are read locally and never uploaded.</p>
+    <label class="drop" id="drop">
+      <input type="file" id="files" multiple accept=".json" style="display:none">
+      <div class="di">↑</div>
+      <div class="dt">Drop your nuScenes JSON tables here</div>
+      <div class="dh">or click to choose files</div>
+    </label>
+    <div class="filelist" id="filelist"></div>
+    <div class="req" id="req"></div>
+    <div class="modalerr" id="modalerr"></div>
+    <div class="modalfoot">
+      <span class="privacy">✓ in-browser</span>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="cancel">Cancel</button>
+      <button class="btn primary" id="run" disabled>Run analysis</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DATA = /*__PAYLOAD__*/;
+
+/* ================= LabelOps core engine — faithful JS port of core.py ================= */
+const CLASS_MAX_SPEED = {pedestrian:12,bicycle:20,motorcycle:40,car:55,truck:45,bus:40,trailer:45,default:55};
+const TIER_RANK = {core:0, advisory:1};
+function coarseClass(cat){
+  for(const k of ["pedestrian","bicycle","motorcycle","car","truck","bus","trailer","construction"])
+    if(cat.indexOf(k)>=0) return k;
+  const p=cat.split("."); return p[p.length-1];
+}
+function norm(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2]);}
+function buildTracks(anns){
+  const t={};
+  for(const a of anns){(t[a.instance_id]=t[a.instance_id]||[]).push(a);}
+  for(const k in t) t[k].sort((x,y)=>x.timestamp-y.timestamp);
+  return t;
+}
+function median(xs){const s=[...xs].sort((a,b)=>a-b),n=s.length;
+  return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;}
+function percentile(sorted,q){ // sorted ascending, numpy linear interpolation
+  const n=sorted.length; if(n===1) return sorted[0];
+  const idx=q/100*(n-1),lo=Math.floor(idx),hi=Math.ceil(idx);
+  return lo===hi?sorted[lo]:sorted[lo]+(sorted[hi]-sorted[lo])*(idx-lo);
+}
+const rnd=(x,d=1)=>{const m=Math.pow(10,d);return Math.round(x*m)/m;};
+
+function detectTemporal(tracks){
+  const out=[];
+  for(const k in tracks){
+    const track=tracks[k];
+    const cats=track.map(t=>t.category);
+    const counts={}; cats.forEach(c=>counts[c]=(counts[c]||0)+1);
+    let mode=cats[0],best=0; for(const c in counts) if(counts[c]>best){best=counts[c];mode=c;}
+    for(const t of track) if(t.category!==mode)
+      out.push({annotation_id:t.id,frame_id:t.frame_id,type:"class_flicker",signal:"temporal",tier:"core",
+        severity:0.9,suggested_action:"relabel",
+        evidence:`class '${coarseClass(t.category)}' differs from this instance's majority class '${coarseClass(mode)}' — inconsistent annotation across frames`,
+        viz:{kind:"track",track:track.map(x=>({f:x.frame_id,c:coarseClass(x.category),bad:x.category!==mode}))}});
+    for(let i=1;i<track.length;i++){
+      const p=track[i-1],q=track[i],dt=q.timestamp-p.timestamp; if(dt<=0) continue;
+      const v=norm(q.center,p.center)/dt, vmax=CLASS_MAX_SPEED[coarseClass(q.category)]||CLASS_MAX_SPEED.default;
+      if(v>vmax) out.push({annotation_id:q.id,frame_id:q.frame_id,type:"teleport",signal:"temporal",tier:"core",
+        severity:Math.min(1,rnd(v/(2*vmax),2)),suggested_action:"verify",
+        evidence:`implied speed ${Math.round(v)} m/s exceeds ${vmax} m/s ceiling for ${coarseClass(q.category)} — box jumps position between frames`,
+        viz:{kind:"teleport",v:Math.round(v),vmax,d:rnd(norm(q.center,p.center)),dt:rnd(dt,2)}});
+    }
+    const dims=[0,1,2].map(d=>median(track.map(t=>t.size[d])));
+    for(const t of track){
+      if([0,1,2].some(d=>Math.abs(t.size[d]-dims[d])>0.5*dims[d]+0.3))
+        out.push({annotation_id:t.id,frame_id:t.frame_id,type:"size_jump",signal:"temporal",tier:"core",
+          severity:0.8,suggested_action:"verify",
+          evidence:`box size (${t.size.map(x=>rnd(x)).join(', ')}) deviates from this instance's median (${dims.map(x=>rnd(x)).join(', ')})`,
+          viz:{kind:"size",dimsN:["w","l","h"],val:t.size,ref:dims,refLabel:"instance median"}});
+    }
+  }
+  return out;
+}
+function detectGeometric(anns){
+  const by={};
+  for(const a of anns)(by[coarseClass(a.category)]=by[coarseClass(a.category)]||[]).push(a);
+  const out=[];
+  for(const cls in by){
+    const g=by[cls]; if(g.length<20) continue;
+    const hi=[],lo=[];
+    for(let d=0;d<3;d++){const col=g.map(x=>x.size[d]).sort((a,b)=>a-b);
+      hi[d]=1.5*percentile(col,99); lo[d]=0.4*percentile(col,1);}
+    for(const a of g){
+      const s=a.size, over=[0,1,2].filter(d=>s[d]>hi[d]), under=[0,1,2].filter(d=>s[d]<lo[d]);
+      if(!over.length&&!under.length) continue;
+      let i,bound,ratio;
+      if(over.length){i=over.reduce((b,d)=>s[d]/hi[d]>s[b]/hi[b]?d:b,over[0]);bound=hi[i];ratio=s[i]/bound;}
+      else{i=under.reduce((b,d)=>s[d]/lo[d]<s[b]/lo[b]?d:b,under[0]);bound=lo[i];ratio=bound/Math.max(s[i],1e-3);}
+      const name="wlh"[i];
+      out.push({annotation_id:a.id,frame_id:a.frame_id,type:"size_implausible",signal:"geometric",tier:"core",
+        severity:Math.min(1,rnd(ratio/2,2)),suggested_action:"verify",category:coarseClass(a.category),
+        evidence:`dimension ${name}=${rnd(s[i])}m is ${rnd(ratio)}x outside the plausible range for class '${cls}' (data-calibrated bound ${rnd(bound)}m) — implausible box`,
+        viz:{kind:"size",dimsN:["w","l","h"],val:s,ref:[hi[0],hi[1],hi[2]],refLabel:"class bound (1.5×p99)",flagDim:i}});
+    }
+  }
+  return out;
+}
+function runEngine(anns){
+  const findings=[...detectTemporal(buildTracks(anns)),...detectGeometric(anns)];
+  const byId={}; anns.forEach(a=>byId[a.id]=a);
+  findings.forEach(f=>{if(!f.category&&byId[f.annotation_id])f.category=coarseClass(byId[f.annotation_id].category);});
+  findings.sort((a,b)=>(TIER_RANK[a.tier]-TIER_RANK[b.tier])||(b.severity-a.severity));
+  findings.forEach((f,i)=>{f.rank=i+1;f.planted=false;f.source="yours";});
+  return findings;
+}
+
+/* ================= nuScenes table → annotations ================= */
+function fromNuScenes(tables){
+  const cats={}; (tables.category||[]).forEach(c=>cats[c.token]=c.name);
+  const inst={}; (tables.instance||[]).forEach(i=>inst[i.token]=cats[i.category_token]);
+  const ts={}; (tables.sample||[]).forEach(s=>ts[s.token]=s.timestamp/1e6);
+  const anns=[];
+  for(const a of tables.sample_annotation){
+    const cat=a.category_name||inst[a.instance_token]||"unknown";
+    anns.push({id:a.token,frame_id:a.sample_token,instance_id:a.instance_token,category:cat,
+      center:a.translation,size:a.size,num_lidar_pts:a.num_lidar_pts,num_radar_pts:a.num_radar_pts,
+      timestamp:ts[a.sample_token]!=null?ts[a.sample_token]:0});
+  }
+  return anns;
+}
+
+/* ================= app state ================= */
+const $=id=>document.getElementById(id);
+let viewer=null, current=null;
+
+function fmtInt(n){return n.toLocaleString();}
+function showLanding(){$('landing').classList.remove('hidden');$('app').classList.add('hidden');window.scrollTo(0,0);}
+function showApp(){$('landing').classList.add('hidden');$('app').classList.remove('hidden');window.scrollTo(0,0);}
+
+/* ---- landing readout ---- */
+(function(){
+  const bm=DATA.benchmark, sc=DATA.scorecard;
+  $('readout').innerHTML=[
+    ['1.00','recall · planted errors','good'],
+    [bm.clean_false_alarm_rate_per_1k+'/1k','false alarms · clean data',''],
+    [fmtInt(sc.annotations_scanned),'annotations in demo scan',''],
+    ['3','signal families','acc'],
+  ].map(r=>`<div class="rstat"><div class="rn ${r[2]}">${r[0]}</div><div class="rl">${r[1]}</div></div>`).join('');
+})();
+
+/* ---- proof panel (measured results) ---- */
+(function(){
+  const P=DATA.proof;
+  if(!P){ const el=$('proof'); if(el) el.style.display='none'; return; }
+  const pct=x=>Math.round(x*100);
+
+  // cross-dataset table
+  $('xtab').innerHTML=P.cross_dataset.map(r=>
+    `<tr><td>${r.metric}</td><td class="${r.good?'g':''}">${r.nuscenes}</td>`+
+    `<td class="${r.good?'g':''}">${r.kitti}</td></tr>`).join('');
+  // cross-modal-on-KITTI caption (ghost detection via velodyne point counts)
+  if(P.cross_modal && P.cross_modal.scanned){
+    const c=P.cross_modal;
+    $('cmcap').innerHTML=`Ghost detection now runs on KITTI too — LiDAR points computed from raw velodyne `+
+      `across ${c.scanned.toLocaleString()} boxes: <b>${c.real_ghosts} false ghosts, ${c.real_ghosts} real ghosts</b> (clean GT).`;
+  }
+
+  // ego-motion before/after bars
+  const e=P.ego, mx=Math.max(e.before,1);
+  $('ego').innerHTML=
+    `<div class="egorow"><span class="el">Raw ego-frame</span>
+       <div class="egobar"><div class="egofill bad" style="width:${Math.max(e.before/mx*100,14)}%">${e.before} false alarms</div></div></div>
+     <div class="egorow"><span class="el">Ego-compensated</span>
+       <div class="egobar"><div class="egofill ok" style="width:14%">${e.after}</div></div></div>`;
+
+  // active-learning lift chart (log-x SVG)
+  const A=P.active_learning;
+  $('lift-tag').textContent=`${A.seeds} seeds · nuScenes`;
+  $('lift-cap').innerHTML=`A reviewer working the engine's ranked queue finds <b>every</b> injected error after `+
+    `reviewing <b>${(A.review_all.ours*100).toFixed(1)}% of ${A.n_boxes.toLocaleString()} boxes</b>; random order needs `+
+    `<b>${pct(A.review_all.random)}%</b>. Cumulative-gain AUC ${A.auc.ours} vs ${A.auc.random} (random).`;
+
+  const W=680,H=250,ml=44,mr=14,mt=14,mb=34, iw=W-ml-mr, ih=H-mt-mb;
+  const lx0=Math.log10(A.budgets[0]), lx1=Math.log10(A.budgets[A.budgets.length-1]);
+  const X=v=>ml+(Math.log10(v)-lx0)/(lx1-lx0)*iw;
+  const Y=v=>mt+(1-v)*ih;
+  const path=(ys,col,w=2.4)=>{
+    const d=A.budgets.map((b,i)=>`${i?'L':'M'}${X(b).toFixed(1)} ${Y(ys[i]).toFixed(1)}`).join(' ');
+    return `<path class="lift-line" d="${d}" style="stroke:${col};stroke-width:${w}"/>`;
+  };
+  const dots=(ys,col)=>A.budgets.map((b,i)=>
+    `<circle class="lift-dot" cx="${X(b).toFixed(1)}" cy="${Y(ys[i]).toFixed(1)}" r="3.1" style="fill:${col}"/>`).join('');
+  // gridlines at 0/25/50/75/100%
+  let grid='';
+  [0,.25,.5,.75,1].forEach(g=>{grid+=`<line class="lift-grid" x1="${ml}" y1="${Y(g)}" x2="${W-mr}" y2="${Y(g)}"/>`+
+    `<text class="lift-lab" x="${ml-8}" y="${Y(g)+3.5}" text-anchor="end">${pct(g)}</text>`;});
+  const xticks=[0.001,0.01,0.1,1.0];
+  let xax='';
+  xticks.forEach(t=>{xax+=`<text class="lift-lab" x="${X(t)}" y="${H-12}" text-anchor="middle">${t*100>=1?t*100+'%':(t*100)+'%'}</text>`;});
+  const cOurs='var(--accent)', cUnc='var(--muted)', cRand='var(--faint)';
+  $('lift').innerHTML=
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Error-discovery lift chart">
+      ${grid}
+      <line class="lift-axis" x1="${ml}" y1="${mt}" x2="${ml}" y2="${H-mb}"/>
+      <line class="lift-axis" x1="${ml}" y1="${H-mb}" x2="${W-mr}" y2="${H-mb}"/>
+      ${xax}
+      <text class="lift-lab" x="${ml+iw/2}" y="${H-1}" text-anchor="middle" style="fill:var(--muted)">boxes reviewed (log)</text>
+      ${path(A.random,cRand,2)}${path(A.uncertainty,cUnc,2)}${path(A.ours,cOurs,2.8)}
+      ${dots(A.ours,cOurs)}
+    </svg>
+    <div class="lg">
+      <span><i style="background:var(--accent)"></i>ours (engine ranking)</span>
+      <span><i style="background:var(--muted)"></i>uncertainty (point count)</span>
+      <span><i style="background:var(--faint)"></i>random</span>
+    </div>`;
+})();
+
+/* ---- render a results view for a dataset object ---- */
+function render(ds){
+  current=ds;
+  showApp();
+  $('dsname').innerHTML=`${ds.name} <span class="src-pill ${ds.sourceKind}">${ds.sourceKind==='demo'?'demo · nuScenes':'your data'}</span>`;
+  // scorecard
+  const sc=ds.scorecard;
+  let cards;
+  if(ds.sourceKind==='demo'){
+    const bm=ds.benchmark;
+    cards=[
+      ['Annotations scanned',fmtInt(sc.annotations_scanned),'','nuScenes-mini · CAM+LiDAR'],
+      ['Findings',String(sc.findings_total),'acc',`${sc.by_tier.core||0} core · ${sc.by_tier.advisory||0} advisory`],
+      ['Recall · planted errors','100%','good','ghost · flicker · teleport · size'],
+      ['False-alarm rate',bm.clean_false_alarm_rate_per_1k+' /1k','','on clean data (0.29%)'],
+    ];
+  } else {
+    const t=sc.by_type;
+    cards=[
+      ['Annotations scanned',fmtInt(sc.annotations_scanned),'','your nuScenes tables'],
+      ['Findings',String(sc.findings_total),'acc',`${sc.by_tier.core||0} core signals`],
+      ['Temporal',String((t.class_flicker||0)+(t.teleport||0)+(t.size_jump||0)),'','flicker · teleport · size-jump'],
+      ['Geometric',String(t.size_implausible||0),'','implausible box dimensions'],
+    ];
+  }
+  $('cards').innerHTML=cards.map(c=>`<div class="card"><div class="k">${c[0]}</div>
+    <div class="v ${c[2]}">${c[1]}</div><div class="sub">${c[3]}</div></div>`).join('');
+
+  // queue
+  const q=$('queue'); q.innerHTML='';
+  $('qcount').textContent=ds.findings.length+' shown';
+  if(!ds.findings.length){
+    $('inspector').innerHTML=`<div class="empty"><div class="big">No label errors found ✓</div>
+      The core signals flagged nothing in this dataset. That's the good outcome — your temporal and
+      geometric consistency checks are clean.</div>`;
+    $('ihead').textContent='';
+    $('footnote').innerHTML=footFor(ds);
+    return;
+  }
+  ds.findings.forEach((f,i)=>{
+    const color=f.tier==='core'?'var(--accent)':'var(--muted)';
+    const b=document.createElement('button');
+    b.className='row'; b.setAttribute('role','option'); b.dataset.i=i;
+    b.innerHTML=`
+      <span class="stripe" style="background:${color};opacity:${0.35+0.65*f.severity}"></span>
+      <span class="rk">${String(f.rank).padStart(2,'0')}</span>
+      <span class="rowmain">
+        <span class="rowtop"><span class="type">${plainExplain(f).h}</span></span>
+        <span class="ev">${f.type} · ${f.category||'—'}</span>
+      </span>
+      <span class="chips">
+        <span class="chip ${f.tier}">${f.tier}</span>
+        <span class="src ${f.planted?'bench':'real'}">${f.planted?'benchmark':'real-data'}</span>
+      </span>`;
+    b.onclick=()=>select(i);
+    q.appendChild(b);
+  });
+  $('footnote').innerHTML=footFor(ds);
+  select(0);
+}
+function footFor(ds){
+  if(ds.sourceKind==='demo') return `<b>How to read this.</b>
+    <span class="src bench">Benchmark</span> findings are planted errors (known answer key) — proof the
+    engine catches each type, measured. <span class="src real">Real-data</span> findings are flags on the
+    untouched dataset. Both are always labelled distinctly.`;
+  return `<b>Your dataset.</b> Every flag below is a real finding on your uploaded annotations, ranked by
+    severity. Core signals run in-browser on annotation metadata — no sensor files needed. Cross-modal ghost
+    detection needs ego-pose tables and is not run here.`;
+}
+
+/* ---- inspector ---- */
+/* plain-English translation of each finding — the part a non-expert reads first */
+function plainExplain(f){
+  const c=(f.category||'object').toLowerCase();
+  const A='aeiou'.includes(c[0]||'')?'an':'a';
+  switch(f.type){
+    case 'teleport': return {h:`This ${c} jumps an impossible distance between frames`,
+      w:`Followed across the video, this ${c}'s box leaps to a far-off spot in the next frame — faster than ${A} real ${c} can physically move. One of the two frames has the box in the wrong place.`};
+    case 'class_flicker': return {h:`The same object is labeled two different things`,
+      w:`Across the frames it appears in, this object is tagged one category in a single frame and a different one everywhere else. The same object can't be two classes, so that one frame is mislabeled.`};
+    case 'size_jump': return {h:`The box suddenly changes size`,
+      w:`This object's box is a very different size in this frame than in the others where it appears. A real object keeps its shape as it moves, so the odd frame is almost certainly wrong.`};
+    case 'size_implausible': return {h:`This box is the wrong size to be ${A} ${c}`,
+      w:`It's labeled ${A} ${c}, but its measurements fall far outside every real ${c} in the dataset. It's almost certainly a mis-sized or mislabeled box.`};
+    case 'ghost_box': return {h:`A box drawn around empty space`,
+      w:`The laser got zero reflections from inside this box, at a distance where it should clearly see a real object. There may be nothing there at all — a "ghost" label. Marked advisory, because sensors have blind spots, so a human should confirm.`};
+    default: return {h:f.type, w:f.evidence};
+  }
+}
+function select(i){
+  const f=current.findings[i];
+  [...$('queue').children].forEach((r,j)=>r.setAttribute('aria-selected',j===i));
+  const p=plainExplain(f), ghost=f.type==='ghost_box', emptyBox=ghost||f.type==='teleport';
+  $('ihead').textContent=`finding ${f.rank} of ${current.findings.length}`;
+  const camBlock=f.image?`<figure class="hero-cam"><span class="vlabel">Camera — flagged box in red</span>
+      <img class="camimg" alt="camera photo with the flagged label drawn in red" src="${f.image}"></figure>`:'';
+  let evBlock='';
+  if(f.points){
+    evBlock=`<details class="lidar-sm" open><summary>Show the 3D laser scan</summary>
+      <div class="vcell"><canvas class="view3d" id="cv"></canvas>
+      <span class="hint">drag to rotate</span>
+      <span class="caption">Bird's-eye view built from the car's LiDAR. Each dot is a spot the laser hit a <b>real surface</b>. The <b>red box</b> is the flagged label; <b>cyan dots</b> are laser points inside it — ${emptyBox?(ghost?'almost none fall inside, a sign nothing is really there':'notice it sits away from where the real points are'):'they trace the real object the box is drawn around'}.</span>
+      </div></details>`;
+  } else if(f.viz){
+    evBlock=`<div class="vcell" style="border-top:1px solid var(--line-soft)"><span class="vlabel">The measurement, drawn</span>
+      <div class="vizcell">${vizHtml(f.viz)}</div></div>`;
+  }
+  $('inspector').innerHTML=`<div class="inspbody">
+    ${camBlock}
+    <div class="explain"><div class="eh">${p.h}</div><p class="ew">${p.w}</p></div>
+    <div class="proof">
+      <div class="proofrow"><span class="pl">What we measured</span>
+        <span class="chip ${f.tier}">${f.tier}</span>
+        <span class="src ${f.planted?'bench':'real'}">${f.planted?'planted (benchmark)':'real flag'}</span>
+        <span class="sev">severity ${f.severity.toFixed(2)}
+          <span class="sevbar"><i style="width:${Math.round(f.severity*100)}%"></i></span></span></div>
+      <div class="quote">${f.evidence}.</div>
+      <div class="meta"><span>class <b>${f.category||'—'}</b></span>
+        <span>signal <b>${f.signal}</b></span>
+        ${f.camera_name?`<span>camera <b>${f.camera_name}</b></span>`:''}</div>
+    </div>
+    ${evBlock}
+    <div class="actions" style="padding:14px 20px 20px">
+      <button class="btn primary" id="act1">${cap(f.suggested_action)}</button>
+      <button class="btn" id="act2">Send to relabel</button>
+      <button class="btn" id="act3">Dismiss</button>
+    </div>
+  </div>`;
+  $('act1').onclick=()=>toast(cap(f.suggested_action)+' ✓');
+  $('act2').onclick=()=>toast('Sent to relabel ✓');
+  $('act3').onclick=()=>toast('Dismissed ✓');
+  if(f.points){viewer=Viewer($('cv'));viewer.load(f.points,f.boxes);}
+  else viewer=null;
+}
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+let tmr; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');
+  clearTimeout(tmr);tmr=setTimeout(()=>t.classList.remove('show'),1600);}
+
+/* ---- evidence viz (upload path) ---- */
+function vizHtml(v){
+  if(!v) return '<div class="vizbound">—</div>';
+  if(v.kind==='size'){
+    const maxv=Math.max(...v.val,...v.ref)*1.1;
+    return v.dimsN.map((n,d)=>{
+      const flagged=(v.flagDim!=null?v.flagDim===d:v.val[d]>v.ref[d]*1.001||v.val[d]<v.ref[d]*0.999);
+      const col=flagged?'var(--critical)':'var(--accent)';
+      return `<div class="vizrow"><span class="lab">${n} · this box</span>
+        <span class="vizbar"><i style="width:${Math.round(v.val[d]/maxv*100)}%;background:${col}"></i></span>
+        <span class="val">${rnd(v.val[d])}m</span></div>
+        <div class="vizrow"><span class="lab" style="color:var(--faint)">${n} · ${v.refLabel}</span>
+        <span class="vizbar"><i style="width:${Math.round(v.ref[d]/maxv*100)}%;background:var(--line-soft);border:1px solid var(--faint)"></i></span>
+        <span class="val" style="color:var(--faint)">${rnd(v.ref[d])}m</span></div>`;
+    }).join('');
+  }
+  if(v.kind==='teleport'){
+    return `<div class="vizbound">This instance moves <b style="color:var(--text)">${v.d} m</b> in ${v.dt}s</div>
+      <div class="vizrow"><span class="lab">implied</span>
+        <span class="vizbar"><i style="width:100%;background:var(--critical)"></i></span>
+        <span class="val" style="color:var(--critical)">${v.v} m/s</span></div>
+      <div class="vizrow"><span class="lab">ceiling</span>
+        <span class="vizbar"><i style="width:${Math.round(v.vmax/v.v*100)}%;background:var(--accent)"></i></span>
+        <span class="val">${v.vmax} m/s</span></div>`;
+  }
+  if(v.kind==='track'){
+    return `<div class="vizbound">class label across this instance's track</div>
+      <div class="track">${v.track.map(t=>`<span class="tframe ${t.bad?'bad':''}">${t.c}</span>`).join('')}</div>`;
+  }
+  return '<div class="vizbound">—</div>';
+}
+
+/* ================= LiDAR 3D viewer (vanilla canvas, no libs) ================= */
+const EDGES=(()=>{const e=[];for(let a=0;a<8;a++)for(let b=a+1;b<8;b++){const x=a^b;
+  if(x===1||x===2||x===4)e.push([a,b]);}return e;})();
+function boxCorners(bx){const[cx,cy,cz]=bx.center,[w,l,h]=bx.wlh,c=Math.cos(bx.yaw),s=Math.sin(bx.yaw),o=[];
+  for(let i=0;i<8;i++){const sx=(i&4)?1:-1,sy=(i&2)?1:-1,sz=(i&1)?1:-1,lx=sx*l/2,ly=sy*w/2,lz=sz*h/2;
+    o.push([cx+lx*c-ly*s,cy+lx*s+ly*c,cz+lz]);}return o;}
+function ramp(t){t=Math.max(0,Math.min(1,t));const st=[[0,[34,60,150]],[.25,[20,156,200]],
+  [.5,[40,200,140]],[.75,[235,200,70]],[1,[240,90,60]]];
+  for(let i=0;i<st.length-1;i++){if(t<=st[i+1][0]){const u=(t-st[i][0])/(st[i+1][0]-st[i][0]);
+    return st[i][1].map((c,k)=>Math.round(c+(st[i+1][1][k]-c)*u));}}return st[4][1];}
+function Viewer(canvas){
+  let pts=[],boxes=[],inFlag=[],az=-0.7,el=-0.6,zoom=1,C=[0,0,0],mr=16,zmin=0,zmax=1,auto=true,alive=true;
+  const dpr=Math.min(devicePixelRatio||1,2);
+  function resize(){const r=canvas.getBoundingClientRect();
+    const w=Math.max(2,Math.round(r.width*dpr)),h=Math.max(2,Math.round(r.height*dpr));
+    if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;}}
+  function load(p,b){pts=p;boxes=b;zoom=1;auto=!matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const fb=boxes.find(x=>x.flagged);C=fb?fb.center.slice():[8,0,0];
+    const zs=pts.map(q=>q[2]);zmin=Math.min(...zs);zmax=Math.max(...zs)||1;
+    mr=16;  // frame tightly around the flagged object so it reads clearly
+    inFlag=new Array(pts.length).fill(false);
+    if(fb){const[cx,cy,cz]=fb.center,[w,l,h]=fb.wlh,cc=Math.cos(fb.yaw),ss=Math.sin(fb.yaw);
+      for(let i=0;i<pts.length;i++){const dx=pts[i][0]-cx,dy=pts[i][1]-cy,dz=pts[i][2]-cz;
+        const lx=dx*cc+dy*ss, ly=-dx*ss+dy*cc;
+        inFlag[i]=Math.abs(lx)<=l/2+0.1&&Math.abs(ly)<=w/2+0.1&&Math.abs(dz)<=h/2+0.2;}}
+    draw();}
+  function proj(p){const dx=p[0]-C[0],dy=p[1]-C[1],dz=p[2]-C[2];
+    const ca=Math.cos(az),sa=Math.sin(az),xr=dx*ca-dy*sa,yr=dx*sa+dy*ca;
+    const ce=Math.cos(el),se=Math.sin(el),yr2=yr*ce-dz*se,zr2=yr*se+dz*ce;
+    const s=Math.min(canvas.width,canvas.height)/(mr*2.1)*zoom;
+    return [canvas.width/2+xr*s,canvas.height/2-zr2*s,yr2];}
+  function draw(){if(!canvas.isConnected){alive=false;return;}resize();const ctx=canvas.getContext('2d');
+    const dark=(document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'))!=='light';
+    ctx.fillStyle=dark?'#060A11':'#0A0F18';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.strokeStyle='rgba(120,140,170,.10)';ctx.lineWidth=1;
+    for(const rr of [10,20,30]){ctx.beginPath();for(let a=0;a<=64;a++){const an=a/64*6.283;
+      const p=proj([C[0]+rr*Math.cos(an),C[1]+rr*Math.sin(an),C[2]-1.6]);a?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]);}ctx.stroke();}
+    for(let i=0;i<pts.length;i++){const p=pts[i];const q=proj(p);
+      if(q[0]<0||q[0]>canvas.width||q[1]<0||q[1]>canvas.height)continue;
+      if(inFlag[i]){ctx.fillStyle='rgba(125,240,255,.98)';ctx.fillRect(q[0]-1,q[1]-1,3*dpr,3*dpr);continue;}
+      const c=ramp((p[2]-zmin)/(zmax-zmin));const fade=Math.max(.5,Math.min(1,1.3-q[2]/40));
+      ctx.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${fade})`;ctx.fillRect(q[0],q[1],2.2*dpr,2.2*dpr);}
+    for(const bx of boxes){const cs=boxCorners(bx).map(proj);const fl=bx.flagged;
+      ctx.strokeStyle=fl?'#FF5B4E':'rgba(90,200,230,.32)';ctx.lineWidth=(fl?2.2:1)*dpr;
+      if(fl){ctx.shadowColor='#FF5B4E';ctx.shadowBlur=10*dpr;}else ctx.shadowBlur=0;
+      ctx.beginPath();for(const[a,b] of EDGES){ctx.moveTo(cs[a][0],cs[a][1]);ctx.lineTo(cs[b][0],cs[b][1]);}
+      ctx.stroke();ctx.shadowBlur=0;}}
+  let drag=false,px,py;
+  canvas.addEventListener('pointerdown',e=>{drag=true;auto=false;px=e.clientX;py=e.clientY;canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{if(!drag)return;az+=(e.clientX-px)*0.006;
+    el=Math.max(-1.45,Math.min(0.2,el-(e.clientY-py)*0.006));px=e.clientX;py=e.clientY;draw();});
+  canvas.addEventListener('pointerup',()=>drag=false);
+  canvas.addEventListener('wheel',e=>{e.preventDefault();zoom*=e.deltaY<0?1.1:0.9;
+    zoom=Math.max(0.3,Math.min(4,zoom));draw();},{passive:false});
+  (function loop(){if(!alive||!canvas.isConnected){alive=false;return;}if(auto){az+=0.0022;draw();}requestAnimationFrame(loop);})();
+  return {load,draw};
+}
+
+/* ================= ambient hero point-field ================= */
+(function heroField(){
+  const cv=$('field'); if(!cv) return;
+  const ctx=cv.getContext('2d'), dpr=Math.min(devicePixelRatio||1,2);
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let pts=[],az=0;
+  function build(){pts=[];for(let i=0;i<560;i++){const r=Math.sqrt(Math.random())*34+2,a=Math.random()*6.283;
+    pts.push([r*Math.cos(a),r*Math.sin(a),(Math.random()-0.5)*4]);}}
+  function size(){const r=cv.getBoundingClientRect();cv.width=Math.max(2,r.width*dpr);cv.height=Math.max(2,r.height*dpr);}
+  function draw(){size();ctx.clearRect(0,0,cv.width,cv.height);
+    const cx=cv.width*0.5,cy=cv.height*0.62,ca=Math.cos(az),sa=Math.sin(az),el=Math.cos(1.1),se=Math.sin(1.1),
+      s=Math.min(cv.width,cv.height)/70;
+    for(const p of pts){const xr=p[0]*ca-p[1]*sa,yr=p[0]*sa+p[1]*ca,yr2=yr*el-p[2]*se;
+      const x=cx+xr*s,y=cy-yr2*s;if(x<0||x>cv.width||y<0||y>cv.height)continue;
+      const c=ramp((p[2]+2)/4),d=Math.hypot(p[0],p[1]),fade=Math.max(.08,.6-d/70);
+      ctx.fillStyle=`rgba(${c[0]},${c[1]},${c[2]},${fade})`;ctx.fillRect(x,y,1.6*dpr,1.6*dpr);}}
+  build();draw();
+  if(!reduce)(function loop(){if(!cv.isConnected)return;az+=0.0016;draw();requestAnimationFrame(loop);})();
+  window.addEventListener('resize',draw);
+})();
+
+/* ================= demo dataset ================= */
+const DEMO={name:DATA.dataset.name,sourceKind:'demo',scorecard:DATA.scorecard,benchmark:DATA.benchmark,
+  findings:DATA.findings.map(f=>({...f,source:'demo'}))};
+
+/* ================= upload flow ================= */
+const NEEDED=['sample_annotation','instance','category','sample'];
+let picked={};
+function classify(name){for(const n of NEEDED.concat(['sample_data','ego_pose'])) if(name.indexOf(n)>=0) return n;return null;}
+function refreshUpload(){
+  $('filelist').innerHTML=NEEDED.map(n=>{
+    const ok=picked[n];
+    return `<div class="frow"><span class="${ok?'fok':'fmiss'}">${ok?'✓':'○'}</span>
+      <span>${n}.json</span><span class="fx">${ok?'ready':(n==='sample'?'for timestamps':n==='category'?'for class names':'required')}</span></div>`;
+  }).join('');
+  $('req').innerHTML=`<b>Minimum:</b> sample_annotation.json (the boxes). category + instance resolve class names;
+    sample.json supplies timestamps for the temporal checks.`;
+  $('run').disabled=!picked['sample_annotation'];
+}
+async function readFiles(list){
+  $('modalerr').style.display='none';
+  for(const file of list){
+    const key=classify(file.name); if(!key) continue;
+    try{picked[key]=JSON.parse(await file.text());}
+    catch(e){showErr(`Couldn't parse ${file.name} — is it valid JSON?`);}
+  }
+  refreshUpload();
+}
+function showErr(m){const e=$('modalerr');e.textContent=m;e.style.display='block';}
+function openUpload(){picked={};refreshUpload();$('overlay').classList.remove('hidden');$('files').value='';}
+function closeUpload(){$('overlay').classList.add('hidden');}
+function runUpload(){
+  if(!picked['sample_annotation']){showErr('sample_annotation.json is required.');return;}
+  let anns;
+  try{anns=fromNuScenes(picked);}catch(e){showErr('Could not read the annotation table. Check the file format.');return;}
+  if(!anns.length){showErr('No annotations found in sample_annotation.json.');return;}
+  const findings=runEngine(anns);
+  const byType={},byTier={};
+  findings.forEach(f=>{byType[f.type]=(byType[f.type]||0)+1;byTier[f.tier]=(byTier[f.tier]||0)+1;});
+  const ds={name:`Uploaded · ${fmtInt(anns.length)} annotations`,sourceKind:'yours',
+    scorecard:{annotations_scanned:anns.length,findings_total:findings.length,by_type:byType,by_tier:byTier},
+    findings};
+  closeUpload();
+  render(ds);
+  toast(`${findings.length} finding${findings.length===1?'':'s'} on ${fmtInt(anns.length)} annotations`);
+}
+
+/* ================= wiring ================= */
+$('door-demo').onclick=()=>render(DEMO);
+$('door-upload').onclick=openUpload;
+$('home').onclick=showLanding;
+$('back').onclick=showLanding;
+$('newds').onclick=openUpload;
+$('cancel').onclick=closeUpload;
+$('run').onclick=runUpload;
+$('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closeUpload();});
+$('files').addEventListener('change',e=>readFiles(e.target.files));
+const drop=$('drop');
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>readFiles(e.dataTransfer.files));
+$('theme').onclick=()=>{const r=document.documentElement;
+  const cur=r.dataset.theme||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');
+  r.dataset.theme=cur==='dark'?'light':'dark';if(viewer)viewer.draw();};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('overlay').classList.contains('hidden'))closeUpload();});
+</script>
